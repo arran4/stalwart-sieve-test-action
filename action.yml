@@ -1,0 +1,22 @@
+name: Stalwart Sieve Test
+description: Execute Sieve scripts against email fixtures with the Stalwart interpreter
+branding:
+  icon: check-circle
+  color: blue
+inputs:
+  script:
+    description: Path to the Sieve script
+    required: true
+  cases:
+    description: Directory of paired EML and JSON fixtures
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        SIEVE_SCRIPT: ${{ inputs.script }}
+        SIEVE_CASES: ${{ inputs.cases }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        cargo run --locked --manifest-path "$ACTION_PATH/Cargo.toml" -- "$SIEVE_SCRIPT" "$SIEVE_CASES"

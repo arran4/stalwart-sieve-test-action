@@ -1,0 +1,34 @@
+name: Test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked
+      - uses: ./
+        with:
+          script: examples/filter.sieve
+          cases: examples/testcases
+      - name: Reject mismatched expectations
+        shell: bash
+        run: |
+          mkdir -p bad-cases
+          cp examples/testcases/match.eml bad-cases/test.eml
+          printf '%s\n' '{"fileinto":["wrong"],"seen":false}' > bad-cases/test.json
+          if cargo run --locked -- examples/filter.sieve bad-cases; then
+            echo "Expected mismatch to fail" >&2
+            exit 1
+          fi
+      - name: Reject empty fixture directories
+        shell: bash
+        run: |
+          mkdir -p empty-cases
+          if cargo run --locked -- examples/filter.sieve empty-cases; then
+            exit 1
+          fi
