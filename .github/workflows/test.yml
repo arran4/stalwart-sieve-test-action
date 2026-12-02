@@ -32,3 +32,24 @@ jobs:
           if cargo run --locked -- examples/filter.sieve empty-cases; then
             exit 1
           fi
+  tag-v0-1-0:
+    # Explicit one-time release preparation, after the entire test matrix passes.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Prepare v0.1.0')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create immutable version tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --tags origin refs/tags/v0.1.0 >/dev/null; then
+            test "$(git rev-parse refs/tags/v0.1.0)" = "$GITHUB_SHA"
+          else
+            git tag v0.1.0 "$GITHUB_SHA"
+            git push origin refs/tags/v0.1.0
+          fi
